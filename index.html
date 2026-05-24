@@ -1,0 +1,1321 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="XとThreadsの投稿ネタをテーマ入力だけで10個生成。ログイン、無料体験、Stripe決済に対応した投稿作成ツール。"
+    />
+    <title>PostStock | X・Threads投稿ネタ生成ツール</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f7f2;
+        --panel: #ffffff;
+        --ink: #20231f;
+        --muted: #687066;
+        --line: #dce1d7;
+        --accent: #0f766e;
+        --accent-dark: #0b5e58;
+        --amber: #f5a524;
+        --rose: #c2416b;
+        --soft: #eef8f6;
+        --danger: #b42318;
+        --shadow: 0 18px 50px rgba(33, 39, 32, 0.11);
+        --radius: 8px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        color: var(--ink);
+        background:
+          linear-gradient(90deg, rgba(15, 118, 110, 0.08) 1px, transparent 1px),
+          linear-gradient(rgba(15, 118, 110, 0.08) 1px, transparent 1px),
+          var(--bg);
+        background-size: 42px 42px;
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        border-bottom: 1px solid rgba(220, 225, 215, 0.85);
+        background: rgba(246, 247, 242, 0.92);
+        backdrop-filter: blur(14px);
+      }
+
+      .nav,
+      .app {
+        width: min(1120px, 100%);
+        margin: 0 auto;
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 18px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 900;
+      }
+
+      .brand-mark {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: var(--radius);
+        color: #fff;
+        background: var(--accent);
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 0.92rem;
+        font-weight: 750;
+      }
+
+      .app {
+        padding: 28px 18px 54px;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
+        gap: 22px;
+        align-items: stretch;
+        margin-bottom: 28px;
+      }
+
+      .intro,
+      .panel,
+      .feature,
+      .plan,
+      details,
+      .post {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: rgba(255, 255, 255, 0.94);
+      }
+
+      .intro {
+        min-height: 440px;
+        padding: 38px;
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.76)),
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='560' viewBox='0 0 900 560'%3E%3Crect width='900' height='560' fill='%23ffffff'/%3E%3Cg fill='none' stroke='%230f766e' stroke-width='8' stroke-linecap='round' opacity='.28'%3E%3Cpath d='M72 110h256M72 162h190M72 214h306M72 330h246M72 382h174M510 94h250M510 146h180M510 198h290M510 314h210M510 366h260'/%3E%3C/g%3E%3Cg fill='%23f5a524' opacity='.34'%3E%3Crect x='70' y='252' width='88' height='32' rx='6'/%3E%3Crect x='510' y='252' width='112' height='32' rx='6'/%3E%3C/g%3E%3Cg fill='%23c2416b' opacity='.22'%3E%3Ccircle cx='388' cy='136' r='44'/%3E%3Ccircle cx='792' cy='308' r='34'/%3E%3C/g%3E%3C/svg%3E");
+        background-size: cover;
+        box-shadow: var(--shadow);
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        margin: 0 0 20px;
+        color: var(--accent-dark);
+        font-size: 0.88rem;
+        font-weight: 800;
+      }
+
+      .eyebrow::before {
+        content: "";
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: var(--amber);
+        box-shadow: 16px 0 0 var(--rose), 32px 0 0 var(--accent);
+      }
+
+      h1 {
+        max-width: 760px;
+        margin: 0;
+        font-size: clamp(2.25rem, 6vw, 5.1rem);
+        line-height: 1.02;
+        letter-spacing: 0;
+      }
+
+      .lead {
+        max-width: 690px;
+        margin: 20px 0 0;
+        color: #444b42;
+        font-size: 1.06rem;
+        line-height: 1.85;
+      }
+
+      .hero-actions,
+      .auth-switch {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 24px;
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 46px;
+        border: 1px solid var(--accent);
+        border-radius: var(--radius);
+        padding: 0 18px;
+        color: var(--accent-dark);
+        background: var(--soft);
+        font-weight: 850;
+        cursor: pointer;
+      }
+
+      .button.primary,
+      .generate:hover {
+        color: #fff;
+        background: var(--accent);
+      }
+
+      .button.primary:hover {
+        background: var(--accent-dark);
+      }
+
+      .panel {
+        box-shadow: var(--shadow);
+      }
+
+      .auth-card {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-height: 440px;
+        padding: 24px;
+      }
+
+      .auth-card h2,
+      .section-title h2,
+      .toolbar h2 {
+        margin: 0;
+      }
+
+      .auth-card p,
+      .section-title p,
+      .feature p,
+      .plan p,
+      details p,
+      .status p {
+        color: var(--muted);
+        line-height: 1.7;
+      }
+
+      .field {
+        display: grid;
+        gap: 8px;
+      }
+
+      label {
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-weight: 800;
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        border: 1px solid #bfc8bb;
+        border-radius: var(--radius);
+        outline: none;
+        background: #fbfcfa;
+        color: var(--ink);
+      }
+
+      input,
+      select {
+        min-height: 52px;
+        padding: 0 14px;
+      }
+
+      textarea {
+        min-height: 74px;
+        padding: 12px 14px;
+        resize: vertical;
+      }
+
+      input:focus,
+      select:focus,
+      textarea:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.14);
+      }
+
+      .message {
+        display: none;
+        border-radius: var(--radius);
+        padding: 12px;
+        line-height: 1.55;
+        font-weight: 750;
+      }
+
+      .message.show {
+        display: block;
+      }
+
+      .message.error {
+        border: 1px solid #f0b9b2;
+        color: var(--danger);
+        background: #fff5f4;
+      }
+
+      .message.ok {
+        border: 1px solid rgba(15, 118, 110, 0.28);
+        color: var(--accent-dark);
+        background: var(--soft);
+      }
+
+      .section {
+        margin-top: 32px;
+      }
+
+      .section-title {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 14px;
+      }
+
+      .section-title h2 {
+        font-size: clamp(1.4rem, 3vw, 2.1rem);
+      }
+
+      .section-title p {
+        max-width: 560px;
+        margin: 0;
+      }
+
+      .feature-grid,
+      .dashboard-grid,
+      .plans {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .feature,
+      .plan {
+        padding: 18px;
+      }
+
+      .feature b {
+        display: block;
+        margin-bottom: 10px;
+        font-size: 1.05rem;
+      }
+
+      .generator {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 16px;
+        padding: 18px;
+      }
+
+      .input-row {
+        display: flex;
+        gap: 10px;
+      }
+
+      .generate {
+        min-height: 52px;
+        white-space: nowrap;
+        border: 0;
+        border-radius: var(--radius);
+        padding: 0 20px;
+        color: #fff;
+        background: var(--accent);
+        font-weight: 850;
+        cursor: pointer;
+      }
+
+      .status {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 14px;
+        background: #fbfcfa;
+      }
+
+      .status b {
+        display: block;
+        font-size: 1.4rem;
+      }
+
+      .dashboard-card {
+        min-height: 112px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 16px;
+        background: rgba(255, 255, 255, 0.94);
+      }
+
+      .dashboard-card b {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 1.8rem;
+      }
+
+      .dashboard-card span {
+        color: var(--muted);
+        font-weight: 750;
+      }
+
+      .suggestions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .suggestion {
+        min-height: 48px;
+        border: 1px solid rgba(15, 118, 110, 0.28);
+        border-radius: var(--radius);
+        padding: 10px 12px;
+        color: var(--accent-dark);
+        background: var(--soft);
+        font-weight: 850;
+        cursor: pointer;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 20px 0 12px;
+      }
+
+      .count {
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-weight: 800;
+      }
+
+      .results {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .post {
+        display: flex;
+        flex-direction: column;
+        min-height: 230px;
+        overflow: hidden;
+      }
+
+      .post-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+        background: #fbfcfa;
+      }
+
+      .type {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--accent-dark);
+        font-size: 0.85rem;
+        font-weight: 850;
+      }
+
+      .type::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: currentColor;
+      }
+
+      .chars {
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 800;
+      }
+
+      .post p {
+        flex: 1;
+        margin: 0;
+        padding: 16px 14px 18px;
+        line-height: 1.75;
+        white-space: pre-line;
+      }
+
+      .post-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin: 0 14px 14px;
+      }
+
+      .copy,
+      .save-post,
+      .mini-button {
+        min-height: 42px;
+        border: 1px solid var(--accent);
+        border-radius: var(--radius);
+        color: var(--accent-dark);
+        background: var(--soft);
+        font-weight: 850;
+        cursor: pointer;
+      }
+
+      .history-tools {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      .saved-list {
+        display: grid;
+        gap: 12px;
+      }
+
+      .saved-item {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 14px;
+        background: rgba(255, 255, 255, 0.94);
+      }
+
+      .saved-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .saved-body {
+        margin: 0 0 12px;
+        line-height: 1.75;
+        white-space: pre-line;
+      }
+
+      .saved-controls {
+        display: grid;
+        grid-template-columns: 170px 150px minmax(180px, 1fr) 110px;
+        gap: 8px;
+      }
+
+      .notification-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .notification-option {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 12px;
+        background: rgba(255, 255, 255, 0.94);
+      }
+
+      .notification-option input {
+        width: 20px;
+        min-height: 20px;
+        margin-top: 2px;
+      }
+
+      .empty {
+        grid-column: 1 / -1;
+        border: 1px dashed #aeb8a9;
+        border-radius: var(--radius);
+        padding: 26px;
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.72);
+        text-align: center;
+      }
+
+      .plans {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .price {
+        margin: 0 0 14px;
+        font-size: 2.2rem;
+        font-weight: 950;
+        line-height: 1;
+      }
+
+      .price span {
+        color: var(--muted);
+        font-size: 0.98rem;
+        font-weight: 750;
+      }
+
+      .check-list {
+        display: grid;
+        gap: 10px;
+        margin: 0 0 20px;
+        padding: 0;
+        list-style: none;
+      }
+
+      .check-list li {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr);
+        gap: 8px;
+        line-height: 1.55;
+      }
+
+      .check-list li::before {
+        content: "✓";
+        color: var(--accent);
+        font-weight: 950;
+      }
+
+      .faq {
+        display: grid;
+        gap: 10px;
+      }
+
+      details {
+        padding: 16px 18px;
+      }
+
+      summary {
+        cursor: pointer;
+        font-weight: 850;
+      }
+
+      .site-footer {
+        margin-top: 40px;
+        padding-top: 20px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      @media (max-width: 820px) {
+        .app {
+          padding: 14px 12px 32px;
+        }
+
+        .hero,
+        .generator,
+        .feature-grid,
+        .dashboard-grid,
+        .suggestions,
+        .history-tools,
+        .saved-controls,
+        .notification-grid,
+        .plans,
+        .results {
+          grid-template-columns: 1fr;
+        }
+
+        .intro,
+        .auth-card {
+          min-height: auto;
+          padding: 22px;
+        }
+
+        .lead {
+          font-size: 0.98rem;
+        }
+
+        .input-row {
+          flex-direction: column;
+        }
+
+        .generate,
+        .button {
+          width: 100%;
+        }
+
+        .section-title,
+        .toolbar {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+      }
+
+      @media (max-width: 520px) {
+        .nav-links a:not(.button),
+        .nav-links button:not(.button) {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <nav class="nav" aria-label="主要ナビゲーション">
+        <a class="brand" href="#top" aria-label="PostStock ホーム">
+          <span class="brand-mark">P</span>
+          <span>PostStock</span>
+        </a>
+        <div class="nav-links">
+          <a href="#tool">生成</a>
+          <a href="#history">履歴</a>
+          <a href="#notifications">通知</a>
+          <a href="#pricing">料金</a>
+          <button class="button" id="logoutButton" type="button">ログアウト</button>
+        </div>
+      </nav>
+    </header>
+
+    <main class="app" id="top">
+      <div class="message ok" id="successMessage"></div>
+      <div class="message error" id="errorMessage"></div>
+
+      <section class="hero" aria-labelledby="title">
+        <div class="intro">
+          <p class="eyebrow">X・Threads対応</p>
+          <h1 id="title">毎日の投稿ネタを10秒で作る</h1>
+          <p class="lead">
+            テーマを1つ入れるだけで、共感、学び、失敗談、告知、問いかけなどの切り口から投稿文を10個まとめて生成。
+            アカウントごとに無料体験回数を管理し、有料ユーザーは無制限で利用できます。
+          </p>
+          <div class="hero-actions">
+            <a class="button primary" href="#auth">無料アカウントを作る</a>
+            <a class="button" href="#pricing">月額2,980円を見る</a>
+          </div>
+        </div>
+
+        <section class="panel auth-card" id="auth" aria-label="ログインフォーム">
+          <h2 id="authTitle">ログイン</h2>
+          <p id="authCopy">メールアドレスとパスワードで利用できます。無料体験はアカウントごとに3回までです。</p>
+          <form id="authForm">
+            <div class="field">
+              <label for="email">メールアドレス</label>
+              <input id="email" name="email" type="email" autocomplete="email" required />
+            </div>
+            <div class="field">
+              <label for="password">パスワード</label>
+              <input id="password" name="password" type="password" autocomplete="current-password" minlength="8" required />
+            </div>
+            <button class="button primary" id="authSubmit" type="submit">ログイン</button>
+          </form>
+          <div class="auth-switch">
+            <button class="button" id="toggleAuthMode" type="button">新規登録に切り替え</button>
+          </div>
+        </section>
+      </section>
+
+      <section class="section" aria-labelledby="featuresTitle">
+        <div class="section-title">
+          <h2 id="featuresTitle">本番仕様の利用制限</h2>
+          <p>無料枠と有料状態をサーバー側で管理します。ブラウザを変えてもアカウント単位の残回数が維持されます。</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature">
+            <b>ログイン必須</b>
+            <p>メールアドレスとパスワードでアカウントを作成。セッションCookieでログイン状態を保持します。</p>
+          </article>
+          <article class="feature">
+            <b>サーバー側で回数管理</b>
+            <p>無料プランは3回まで生成可能。生成API側で残回数を検証してから投稿案を返します。</p>
+          </article>
+          <article class="feature">
+            <b>Stripe Webhook対応</b>
+            <p>Checkout完了やサブスク解約イベントを受け取り、ユーザーの有料状態を更新します。</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="dashboardTitle">
+        <div class="section-title">
+          <h2 id="dashboardTitle">運用ダッシュボード</h2>
+          <p>保存、投稿予定、投稿済みを見える化して、発信を続ける理由を作ります。</p>
+        </div>
+        <div class="dashboard-grid" id="dashboardGrid">
+          <article class="dashboard-card"><b>0</b><span>今月の生成</span></article>
+          <article class="dashboard-card"><b>0</b><span>保存済み</span></article>
+          <article class="dashboard-card"><b>0</b><span>投稿済み</span></article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="suggestionsTitle">
+        <div class="section-title">
+          <h2 id="suggestionsTitle">次に作るなら</h2>
+          <p>保存履歴と最近のテーマから、次回の投稿ネタを自動提案します。</p>
+        </div>
+        <div class="suggestions" id="suggestions">
+          <button class="suggestion" type="button">あなたのサービス × お客様の声</button>
+          <button class="suggestion" type="button">お客様の悩み × よくある誤解</button>
+          <button class="suggestion" type="button">今月の告知 × 購入前の不安</button>
+        </div>
+      </section>
+
+      <section class="section panel generator" id="tool" aria-label="投稿ネタ生成ツール">
+        <div>
+          <form id="ideaForm">
+            <label for="theme">テーマ・業種・売りたいサービス</label>
+            <div class="input-row">
+              <input
+                id="theme"
+                name="theme"
+                type="text"
+                autocomplete="off"
+                placeholder="例：整体院の肩こり改善、フリーランスの経理、英会話教室"
+                required
+              />
+              <button class="generate" type="submit">10個生成</button>
+            </div>
+          </form>
+        </div>
+        <aside class="status" aria-live="polite">
+          <b id="usageNumber">未ログイン</b>
+          <p id="planStatus">ログインすると無料体験を開始できます。</p>
+          <button class="button primary" id="checkoutButton" type="button">有料化する</button>
+        </aside>
+      </section>
+
+      <div class="toolbar">
+        <h2>生成結果</h2>
+        <span class="count" id="resultCount">まだ生成されていません</span>
+      </div>
+
+      <section class="results" id="results" aria-live="polite">
+        <div class="empty">ログイン後、テーマを入力して投稿文を生成してください。</div>
+      </section>
+
+      <section class="section" id="history" aria-labelledby="historyTitle">
+        <div class="section-title">
+          <h2 id="historyTitle">保存済み投稿</h2>
+          <p>下書き、投稿予定、投稿済みを管理できます。反応メモを残すほど、次の提案が使いやすくなります。</p>
+        </div>
+        <div class="history-tools">
+          <select id="statusFilter" aria-label="ステータスで絞り込み">
+            <option value="all">すべて</option>
+            <option value="draft">下書き</option>
+            <option value="scheduled">投稿予定</option>
+            <option value="posted">投稿済み</option>
+            <option value="archived">保留</option>
+          </select>
+          <select id="networkFilter" aria-label="媒体で絞り込み">
+            <option value="all">X・Threads</option>
+            <option value="X">X</option>
+            <option value="Threads">Threads</option>
+          </select>
+          <select id="favoriteFilter" aria-label="お気に入りで絞り込み">
+            <option value="all">お気に入り含む</option>
+            <option value="favorite">お気に入りのみ</option>
+          </select>
+          <button class="mini-button" id="refreshHistory" type="button">更新</button>
+        </div>
+        <div class="saved-list" id="savedList">
+          <div class="empty">保存した投稿がここに表示されます。</div>
+        </div>
+      </section>
+
+      <section class="section" id="notifications" aria-labelledby="notificationsTitle">
+        <div class="section-title">
+          <h2 id="notificationsTitle">通知設定</h2>
+          <p>メール配信やバッチ処理に接続しやすいよう、ユーザーごとの通知希望を保存します。</p>
+        </div>
+        <div class="notification-grid">
+          <label class="notification-option">
+            <input type="checkbox" data-notification="weeklyPrep" />
+            <span>毎週月曜の投稿準備リマインド</span>
+          </label>
+          <label class="notification-option">
+            <input type="checkbox" data-notification="unusedDraft" />
+            <span>保存から3日後の未投稿リマインド</span>
+          </label>
+          <label class="notification-option">
+            <input type="checkbox" data-notification="monthlyReview" />
+            <span>月末の投稿数ふりかえり</span>
+          </label>
+          <label class="notification-option">
+            <input type="checkbox" data-notification="sevenDayInactive" />
+            <span>7日未ログイン時の再開提案</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="section" id="pricing" aria-labelledby="pricingTitle">
+        <div class="section-title">
+          <h2 id="pricingTitle">料金</h2>
+          <p>無料体験後、継続利用する人だけ月額プランへ。決済状態はWebhookでサーバーに反映されます。</p>
+        </div>
+        <div class="plans">
+          <article class="plan">
+            <h3>無料体験</h3>
+            <p class="price">0円</p>
+            <ul class="check-list">
+              <li>投稿生成3回まで</li>
+              <li>1回につき10投稿案</li>
+              <li>アカウント単位で回数管理</li>
+            </ul>
+            <a class="button" href="#auth">無料登録する</a>
+          </article>
+          <article class="plan">
+            <h3>有料プラン</h3>
+            <p class="price">2,980円<span> / 月</span></p>
+            <ul class="check-list">
+              <li>投稿生成無制限</li>
+              <li>X・Threads両対応</li>
+              <li>Stripeサブスク決済</li>
+            </ul>
+            <button class="button primary checkout-link" type="button">決済に進む</button>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="faqTitle">
+        <div class="section-title">
+          <h2 id="faqTitle">運用メモ</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>無料回数はどこで管理していますか？</summary>
+            <p>サーバーのデータストアでユーザーごとに管理しています。生成時にAPI側で残回数を確認します。</p>
+          </details>
+          <details>
+            <summary>Stripe Webhookで何を更新しますか？</summary>
+            <p>Checkout完了で有料化し、サブスクリプション解約や支払い失敗で無料状態に戻します。</p>
+          </details>
+          <details>
+            <summary>本番DBにできますか？</summary>
+            <p>現在は小さく始めるためJSON保存です。PostgreSQLやSQLiteに置き換えやすいよう、サーバー側に処理を集約しています。</p>
+          </details>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <span>PostStock</span>
+        <span> | X・Threads投稿ネタ生成ツール</span>
+      </footer>
+    </main>
+
+    <script>
+      const authForm = document.querySelector("#authForm");
+      const authTitle = document.querySelector("#authTitle");
+      const authCopy = document.querySelector("#authCopy");
+      const authSubmit = document.querySelector("#authSubmit");
+      const toggleAuthMode = document.querySelector("#toggleAuthMode");
+      const logoutButton = document.querySelector("#logoutButton");
+      const ideaForm = document.querySelector("#ideaForm");
+      const themeInput = document.querySelector("#theme");
+      const checkoutButtons = document.querySelectorAll("#checkoutButton, .checkout-link");
+      const errorMessage = document.querySelector("#errorMessage");
+      const successMessage = document.querySelector("#successMessage");
+      const usageNumber = document.querySelector("#usageNumber");
+      const planStatus = document.querySelector("#planStatus");
+      const resultCount = document.querySelector("#resultCount");
+      const results = document.querySelector("#results");
+      const dashboardGrid = document.querySelector("#dashboardGrid");
+      const suggestions = document.querySelector("#suggestions");
+      const savedList = document.querySelector("#savedList");
+      const statusFilter = document.querySelector("#statusFilter");
+      const networkFilter = document.querySelector("#networkFilter");
+      const favoriteFilter = document.querySelector("#favoriteFilter");
+      const refreshHistory = document.querySelector("#refreshHistory");
+      const notificationInputs = document.querySelectorAll("[data-notification]");
+
+      let authMode = "login";
+      let currentUser = null;
+      let savedPosts = [];
+
+      function setMessage(type, text) {
+        const target = type === "ok" ? successMessage : errorMessage;
+        const other = type === "ok" ? errorMessage : successMessage;
+        other.classList.remove("show");
+        if (!text) {
+          target.classList.remove("show");
+          target.textContent = "";
+          return;
+        }
+        target.textContent = text;
+        target.classList.add("show");
+      }
+
+      async function api(path, options = {}) {
+        const response = await fetch(path, {
+          headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+          ...options,
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "処理に失敗しました。");
+        return data;
+      }
+
+      function renderAccount(user) {
+        currentUser = user;
+        if (!user) {
+          usageNumber.textContent = "未ログイン";
+          planStatus.textContent = "ログインすると無料体験を開始できます。";
+          logoutButton.style.display = "none";
+          renderDashboard();
+          renderSavedPosts([]);
+          return;
+        }
+
+        logoutButton.style.display = "inline-flex";
+        if (user.plan === "paid") {
+          usageNumber.textContent = "無制限";
+          planStatus.textContent = `${user.email} | 有料プラン`;
+        } else {
+          usageNumber.textContent = `${user.freeRemaining}回`;
+          planStatus.textContent = `${user.email} | 無料体験の残り回数`;
+        }
+      }
+
+      function renderPosts(posts) {
+        results.innerHTML = posts
+          .map(
+            (post, index) => `
+              <article class="post">
+                <div class="post-head">
+                  <span class="type">${post.network} 投稿案 ${index + 1}</span>
+                  <span class="chars">${post.text.length}字</span>
+                </div>
+                <p>${escapeHtml(post.text)}</p>
+                <div class="post-actions">
+                  <button class="copy" type="button" data-text="${escapeHtml(post.text)}">コピー</button>
+                  <button class="save-post" type="button" data-theme="${escapeHtml(post.theme)}" data-network="${post.network}" data-text="${escapeHtml(post.text)}">保存</button>
+                </div>
+              </article>
+            `,
+          )
+          .join("");
+        resultCount.textContent = "10個の投稿文を生成しました";
+
+        document.querySelectorAll(".copy").forEach((button) => {
+          button.addEventListener("click", async () => {
+            await navigator.clipboard.writeText(button.dataset.text);
+            button.textContent = "コピー済み";
+            setTimeout(() => {
+              button.textContent = "コピー";
+            }, 1400);
+          });
+        });
+
+        document.querySelectorAll(".save-post").forEach((button) => {
+          button.addEventListener("click", async () => {
+            try {
+              await api("/api/posts", {
+                method: "POST",
+                body: JSON.stringify({
+                  theme: button.dataset.theme,
+                  network: button.dataset.network,
+                  text: button.dataset.text,
+                }),
+              });
+              button.textContent = "保存済み";
+              await loadDashboard();
+              setMessage("ok", "投稿を保存しました。");
+            } catch (error) {
+              setMessage("error", error.message);
+            }
+          });
+        });
+      }
+
+      function renderDashboard(data = null) {
+        const stats = data?.stats || {
+          generatedThisMonth: 0,
+          saved: 0,
+          drafts: 0,
+          scheduled: 0,
+          posted: 0,
+          favorites: 0,
+        };
+        dashboardGrid.innerHTML = [
+          ["今月の生成", stats.generatedThisMonth],
+          ["保存済み", stats.saved],
+          ["下書き", stats.drafts],
+          ["投稿予定", stats.scheduled],
+          ["投稿済み", stats.posted],
+          ["お気に入り", stats.favorites],
+        ]
+          .map(([label, value]) => `<article class="dashboard-card"><b>${value}</b><span>${label}</span></article>`)
+          .join("");
+      }
+
+      function renderSuggestions(items = []) {
+        const list = items.length
+          ? items
+          : ["あなたのサービス × お客様の声", "お客様の悩み × よくある誤解", "今月の告知 × 購入前の不安"];
+        suggestions.innerHTML = list
+          .map((item) => `<button class="suggestion" type="button" data-theme="${escapeHtml(item)}">${escapeHtml(item)}</button>`)
+          .join("");
+        document.querySelectorAll(".suggestion").forEach((button) => {
+          button.addEventListener("click", () => {
+            themeInput.value = button.dataset.theme;
+            document.querySelector("#tool").scrollIntoView({ behavior: "smooth" });
+            themeInput.focus();
+          });
+        });
+      }
+
+      function renderNotifications(prefs = {}) {
+        notificationInputs.forEach((input) => {
+          input.checked = Boolean(prefs[input.dataset.notification]);
+        });
+      }
+
+      function renderSavedPosts(posts = savedPosts) {
+        savedPosts = posts;
+        const filtered = savedPosts.filter((post) => {
+          const statusOk = statusFilter.value === "all" || post.status === statusFilter.value;
+          const networkOk = networkFilter.value === "all" || post.network === networkFilter.value;
+          const favoriteOk = favoriteFilter.value === "all" || post.favorite;
+          return statusOk && networkOk && favoriteOk;
+        });
+
+        if (!currentUser) {
+          savedList.innerHTML = `<div class="empty">ログインすると保存済み投稿を確認できます。</div>`;
+          return;
+        }
+
+        if (!filtered.length) {
+          savedList.innerHTML = `<div class="empty">条件に合う保存済み投稿はありません。</div>`;
+          return;
+        }
+
+        savedList.innerHTML = filtered
+          .map(
+            (post) => `
+              <article class="saved-item" data-id="${post.id}">
+                <div class="saved-meta">
+                  <strong>${post.network} | ${statusLabel(post.status)}${post.favorite ? " | お気に入り" : ""}</strong>
+                  <span>${escapeHtml(post.theme || "テーマ未設定")}</span>
+                </div>
+                <p class="saved-body">${escapeHtml(post.text)}</p>
+                <div class="saved-controls">
+                  <select data-field="status" aria-label="ステータス">
+                    <option value="draft"${post.status === "draft" ? " selected" : ""}>下書き</option>
+                    <option value="scheduled"${post.status === "scheduled" ? " selected" : ""}>投稿予定</option>
+                    <option value="posted"${post.status === "posted" ? " selected" : ""}>投稿済み</option>
+                    <option value="archived"${post.status === "archived" ? " selected" : ""}>保留</option>
+                  </select>
+                  <button class="mini-button" data-action="favorite" type="button">${post.favorite ? "お気に入り解除" : "お気に入り"}</button>
+                  <textarea data-field="reactionMemo" placeholder="反応メモ">${escapeHtml(post.reactionMemo || "")}</textarea>
+                  <button class="mini-button" data-action="saveMeta" type="button">保存</button>
+                </div>
+              </article>
+            `,
+          )
+          .join("");
+
+        document.querySelectorAll(".saved-item").forEach((item) => {
+          const id = item.dataset.id;
+          item.querySelector('[data-field="status"]').addEventListener("change", async (event) => {
+            await updatePost(id, { status: event.target.value });
+          });
+          item.querySelector('[data-action="favorite"]').addEventListener("click", async () => {
+            const post = savedPosts.find((entry) => entry.id === id);
+            await updatePost(id, { favorite: !post.favorite });
+          });
+          item.querySelector('[data-action="saveMeta"]').addEventListener("click", async () => {
+            await updatePost(id, {
+              reactionMemo: item.querySelector('[data-field="reactionMemo"]').value,
+            });
+          });
+        });
+      }
+
+      function statusLabel(status) {
+        return {
+          draft: "下書き",
+          scheduled: "投稿予定",
+          posted: "投稿済み",
+          archived: "保留",
+        }[status] || "下書き";
+      }
+
+      async function updatePost(id, patch) {
+        try {
+          await api(`/api/posts/${id}`, {
+            method: "PATCH",
+            body: JSON.stringify(patch),
+          });
+          await loadDashboard();
+          setMessage("ok", "保存済み投稿を更新しました。");
+        } catch (error) {
+          setMessage("error", error.message);
+        }
+      }
+
+      function escapeHtml(text) {
+        return text
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function updateAuthMode() {
+        const isRegister = authMode === "register";
+        authTitle.textContent = isRegister ? "新規登録" : "ログイン";
+        authCopy.textContent = isRegister
+          ? "メールアドレスと8文字以上のパスワードで無料体験を開始できます。"
+          : "メールアドレスとパスワードで利用できます。無料体験はアカウントごとに3回までです。";
+        authSubmit.textContent = isRegister ? "無料登録する" : "ログイン";
+        toggleAuthMode.textContent = isRegister ? "ログインに切り替え" : "新規登録に切り替え";
+      }
+
+      async function refreshMe() {
+        const data = await api("/api/me");
+        renderAccount(data.user);
+        if (data.user) await loadDashboard();
+      }
+
+      async function loadDashboard() {
+        if (!currentUser) return;
+        const data = await api("/api/dashboard");
+        renderDashboard(data);
+        renderSuggestions(data.suggestions);
+        renderNotifications(data.notificationPrefs);
+        renderSavedPosts(data.posts);
+      }
+
+      authForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        setMessage("error", "");
+        const form = new FormData(authForm);
+        try {
+          const data = await api(authMode === "register" ? "/api/register" : "/api/login", {
+            method: "POST",
+            body: JSON.stringify({
+              email: form.get("email"),
+              password: form.get("password"),
+            }),
+          });
+          renderAccount(data.user);
+          await loadDashboard();
+          setMessage("ok", authMode === "register" ? "登録しました。無料体験を開始できます。" : "ログインしました。");
+        } catch (error) {
+          setMessage("error", error.message);
+        }
+      });
+
+      toggleAuthMode.addEventListener("click", () => {
+        authMode = authMode === "login" ? "register" : "login";
+        updateAuthMode();
+      });
+
+      logoutButton.addEventListener("click", async () => {
+        await api("/api/logout", { method: "POST", body: "{}" });
+        renderAccount(null);
+        renderSuggestions();
+        setMessage("ok", "ログアウトしました。");
+      });
+
+      ideaForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        setMessage("error", "");
+        const theme = new FormData(ideaForm).get("theme").trim();
+        if (!theme) return;
+        try {
+          const data = await api("/api/generate", {
+            method: "POST",
+            body: JSON.stringify({ theme }),
+          });
+          renderPosts(data.posts);
+          renderAccount(data.user);
+          await loadDashboard();
+        } catch (error) {
+          setMessage("error", error.message);
+          if (!currentUser) document.querySelector("#auth").scrollIntoView({ behavior: "smooth" });
+        }
+      });
+
+      checkoutButtons.forEach((button) => {
+        button.addEventListener("click", async () => {
+          setMessage("error", "");
+          try {
+            const data = await api("/api/checkout", { method: "POST", body: "{}" });
+            window.location.href = data.url;
+          } catch (error) {
+            setMessage("error", error.message);
+          }
+        });
+      });
+
+      [statusFilter, networkFilter, favoriteFilter].forEach((control) => {
+        control.addEventListener("change", () => renderSavedPosts());
+      });
+
+      refreshHistory.addEventListener("click", () => {
+        loadDashboard().catch((error) => setMessage("error", error.message));
+      });
+
+      notificationInputs.forEach((input) => {
+        input.addEventListener("change", async () => {
+          const payload = {};
+          notificationInputs.forEach((item) => {
+            payload[item.dataset.notification] = item.checked;
+          });
+          try {
+            const data = await api("/api/notifications", {
+              method: "PATCH",
+              body: JSON.stringify(payload),
+            });
+            renderNotifications(data.notificationPrefs);
+            setMessage("ok", "通知設定を保存しました。");
+          } catch (error) {
+            setMessage("error", error.message);
+          }
+        });
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("checkout") === "success") {
+        setMessage("ok", "決済ありがとうございます。Webhook反映後、有料プランとして利用できます。");
+      }
+      if (params.get("checkout") === "cancel") {
+        setMessage("error", "決済がキャンセルされました。");
+      }
+
+      updateAuthMode();
+      renderDashboard();
+      renderSuggestions();
+      refreshMe().catch(() => renderAccount(null));
+    </script>
+  </body>
+</html>
